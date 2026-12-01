@@ -493,13 +493,14 @@
   cursor: pointer; transition: background 0.15s, border-color 0.15s;
 }
 .swdex .sw-menu input[type="checkbox"]:checked { background: var(--sw-accent); border-color: var(--sw-accent); }
-.swdex .sw-menu input[type="checkbox"]::before { content: none; }
-.swdex .sw-menu input[type="checkbox"]::after {
+/* the tick is ::before; ::after is removed so the host's masked tick icon never renders */
+.swdex .sw-menu input[type="checkbox"]::after, .swdex .sw-menu input[type="checkbox"]:checked::after { content: none; }
+.swdex .sw-menu input[type="checkbox"]::before {
   content: ""; position: absolute; left: 6px; top: 2px; width: 6px; height: 11px;
   border: solid var(--sw-accent-ink); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
-  background: none; -webkit-mask: none; mask: none; margin: 0; opacity: 0; transition: opacity 0.15s;
+  background: none; margin: 0; opacity: 0; transition: opacity 0.15s;
 }
-.swdex .sw-menu input[type="checkbox"]:checked::after { opacity: 1; }
+.swdex .sw-menu input[type="checkbox"]:checked::before { opacity: 1; }
 .swdex .sw-menu input[type="checkbox"]:focus-visible { outline: 2px solid var(--sw-accent); outline-offset: 2px; }
 .swdex .sw-sort { display: flex; gap: 6px; flex-wrap: wrap; }
 .swdex .sw-sort button { padding: 8px 14px; border-radius: 20px; background: var(--sw-card); font-weight: 800; font-size: 13px; border: 2px solid var(--sw-card-line); }
