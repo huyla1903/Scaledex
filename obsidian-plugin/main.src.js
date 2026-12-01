@@ -1,6 +1,6 @@
 /*
 @title        Scaledex - Obsidian plugin
-@version      0.1.18
+@version      0.1.19
 @author       La Gia Huy
 @since        2026-11-14
 @updated      2026-12-01
@@ -202,9 +202,13 @@ module.exports = class ScaledexPlugin extends obsidian.Plugin {
   importCollection() {
     var plugin = this;
     var inp = document.createElement("input");
-    inp.type = "file"; inp.accept = "application/json,.json";
+    inp.type = "file";  // no accept filter: iOS greys out .json files with application/json
+    inp.style.cssText = "position:fixed;left:-9999px;opacity:0";
+    document.body.appendChild(inp);  // iOS drops the change event of a detached input
     inp.onchange = async function () {
-      var f = inp.files && inp.files[0]; if (!f) return;
+      var f = inp.files && inp.files[0];
+      inp.remove();
+      if (!f) return;
       try {
         var s = JSON.parse(await f.text());
         if (!s || typeof s.owned !== "object" || Array.isArray(s.owned)) throw new Error("not a Scaledex collection file");
