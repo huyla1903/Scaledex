@@ -1,9 +1,9 @@
 /*
 @title        Scaledex - Obsidian plugin
-@version      0.1.16
+@version      0.1.17
 @author       La Gia Huy
 @since        2026-11-14
-@updated      2026-11-27
+@updated      2026-12-01
 @engine       JavaScript (CommonJS, Obsidian plugin API)
 @target       Obsidian 1.5+ desktop and mobile (iOS / Android)
 @about        Pokédex view of Bandai Pokémon Scale World figures with owned /
@@ -13,6 +13,8 @@
               Images load from the plugin's cache folder (<plugin dir>/cache/images,
               filled by the "Download images" command), else from the Scaledex web
               app's site, else from Bandai's servers.
+              Export / Import collection: same JSON as the web app's, written to the
+              vault root / read through the OS file picker.
 */
 "use strict";
 var obsidian = require("obsidian");
@@ -88,7 +90,11 @@ class ScaledexView extends obsidian.ItemView {
       },
       load: function () { return plugin.settings.collection; },
       save: function (s) { plugin.settings.collection = s; plugin.saveSoon(); },
-      menu: [{ label: "Download images (offline use)", labelVi: "Tải ảnh về (dùng offline)", run: function () { plugin.downloadImages(); } }]
+      menu: [
+        { label: "Export collection", labelVi: "Xuất bộ sưu tập", run: function () { plugin.exportCollection(); } },
+        { label: "Import collection", labelVi: "Nhập bộ sưu tập", run: function () { plugin.importCollection(); } },
+        { label: "Download images (offline use)", labelVi: "Tải ảnh về (dùng offline)", run: function () { plugin.downloadImages(); } }
+      ]
     });
     var self = this;
     this.registerEvent(this.app.workspace.on("css-change", function () { if (self.api) self.api.setDark(isDark()); }));
@@ -105,6 +111,18 @@ class ScaledexView extends obsidian.ItemView {
   async onClose() { if (this.api) this.api.destroy(); this.api = null; }
 }
 
+class ConfirmModal extends obsidian.Modal {
+  constructor(app, text, ok, onOk) { super(app); this.text = text; this.ok = ok; this.onOk = onOk; }
+  onOpen() {
+    var self = this;
+    this.contentEl.createEl("p", { text: this.text });
+    new obsidian.Setting(this.contentEl)
+      .addButton(function (b) { b.setButtonText("Cancel").onClick(function () { self.close(); }); })
+      .addButton(function (b) { b.setButtonText(self.ok).setWarning().onClick(function () { self.close(); self.onOk(); }); });
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
 class ScaledexSettings extends obsidian.PluginSettingTab {
   constructor(app, plugin) { super(app, plugin); this.plugin = plugin; }
   display() {
@@ -118,6 +136,12 @@ class ScaledexSettings extends obsidian.PluginSettingTab {
           plugin.settings.imageBase = v.trim(); await plugin.saveData(plugin.settings);
         });
       });
+    new obsidian.Setting(el)
+      .setName("Collection")
+      .setDesc("Export saves your owned / wishlist marks as a JSON file in the vault root; Import replaces them from a JSON file. " +
+        "Same format as the Scaledex web app's Export / Import, so files move both ways.")
+      .addButton(function (b) { b.setButtonText("Export").onClick(function () { plugin.exportCollection(); }); })
+      .addButton(function (b) { b.setButtonText("Import").onClick(function () { plugin.importCollection(); }); });
     new obsidian.Setting(el)
       .setName("Download images")
       .setDesc("Save every figure and product image into " + plugin.cacheDir() + "/images so the dex works offline (about 50 MB). " +
@@ -139,6 +163,8 @@ module.exports = class ScaledexPlugin extends obsidian.Plugin {
     obsidian.addIcon(ICON, ICON_SVG);
     this.addRibbonIcon(ICON, "Open Scaledex", function () { plugin.openView(); });
     this.addCommand({ id: "open", name: "Open Scaledex", callback: function () { plugin.openView(); } });
+    this.addCommand({ id: "export-collection", name: "Export collection (JSON)", callback: function () { plugin.exportCollection(); } });
+    this.addCommand({ id: "import-collection", name: "Import collection (JSON)", callback: function () { plugin.importCollection(); } });
     this.addCommand({ id: "download-images", name: "Download images (offline use)", callback: function () { plugin.downloadImages(); } });
     this.addSettingTab(new ScaledexSettings(this.app, this));
   }
@@ -154,6 +180,50 @@ module.exports = class ScaledexPlugin extends obsidian.Plugin {
     var self = this;
     clearTimeout(this._t);
     this._t = setTimeout(function () { self.saveData(self.settings); }, 400);
+  }
+
+  // Writes the collection to "<vault root>/Scaledex collection YYYY-MM-DD.json" (never overwrites:
+  // adds " 2", " 3"...). Same JSON as the web app's export, so the file imports there too.
+  async exportCollection() {
+    var vault = this.app.vault;
+    var d = new Date();
+    var stamp = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+    var base = "Scaledex collection " + stamp, path = base + ".json";
+    for (var n = 2; await vault.adapter.exists(path); n++) path = base + " " + n + ".json";
+    try {
+      var file = await vault.create(path, JSON.stringify(this.settings.collection, null, 1));
+      var count = Object.keys(this.settings.collection.owned || {}).length;
+      new obsidian.Notice("Scaledex: exported " + count + " owned figures to " + file.path, 8000);
+    } catch (e) { new obsidian.Notice("Scaledex: export failed: " + e.message, 8000); }
+  }
+
+  // Picks a JSON file (vault or anywhere the OS file picker reaches, iOS Files included) and
+  // replaces the collection after a confirm.
+  importCollection() {
+    var plugin = this;
+    var inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "application/json,.json";
+    inp.onchange = async function () {
+      var f = inp.files && inp.files[0]; if (!f) return;
+      try {
+        var s = JSON.parse(await f.text());
+        if (!s || typeof s.owned !== "object" || Array.isArray(s.owned)) throw new Error("not a Scaledex collection file");
+        var owned = Object.keys(s.owned).length, wish = Object.keys(s.wish || {}).length;
+        new ConfirmModal(plugin.app, "Replace your Scaledex collection with " + owned + " owned and " + wish +
+          " wishlist figures from " + f.name + "? Export first if you want to keep the current one.", "Replace",
+          function () { plugin.setCollection(s); }).open();
+      } catch (e) { new obsidian.Notice("Scaledex: import failed: " + e.message, 8000); }
+    };
+    inp.click();
+  }
+
+  async setCollection(s) {
+    var views = this.app.workspace.getLeavesOfType(VIEW_TYPE)
+      .map(function (l) { return l.view; }).filter(function (v) { return v && v.api; });
+    if (views.length) views.forEach(function (v) { v.api.setState(s); });  // the core migrates old ids, then saves
+    else this.settings.collection = Object.assign({ owned: {}, wish: {}, prefs: {} }, s);
+    await this.saveData(this.settings);
+    new obsidian.Notice("Scaledex: collection imported", 5000);
   }
 
   // <plugin dir>/cache: downloaded images, and an optional newer scaledex.json
