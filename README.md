@@ -20,7 +20,7 @@ A Pokémon's page shows its types, its evolution line with Megas, every figure v
 
 ## Find any figure
 
-Search by English, Japanese or romaji name, dex number, type ("fire"), Legendary / Mythical / Powerhouse, or trainer role ("gym leader"). Searching a Pokémon also finds its evolution line. Filter by Pokémon / Trainers / Owned / Missing / Wishlist and sort by dex number, name or release year. The menu also sets the tile size (small, medium, large) and whether tiles are tinted by type.
+Search by English, Japanese or romaji name, dex number, type ("fire"), Legendary / Mythical / Powerhouse, trainer role ("gym leader"), region ("kanto"), "pokemon" / "trainer", release year ("2024"), span ("2022-2024") or month ("2024-03"), re-releases included, product or sales channel ("silph", "pokemon center"), "upcoming" or "re-release". Every word must match, so words combine: "kanto fire", "trainer paldea", "gym leader 2023"; each result shows only its matching figures. Searching a Pokémon also finds its evolution line. Filter by Pokémon / Trainers / Owned / Missing / Wishlist and sort by dex number, name or release year. The menu also sets the tile size (small, medium, large) and whether tiles are tinted by type.
 
 ## On your phone
 
