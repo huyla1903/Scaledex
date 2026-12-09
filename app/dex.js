@@ -2,7 +2,7 @@
 @title        Scaledex - shared UI core
 @author       La Gia Huy
 @since        2026-11-14
-@updated      2026-11-27
+@updated      2026-12-09
 @about        Framework-free Pokédex UI for Bandai's Pokémon Scale World figures.
               Used by both the PWA (pwa/) and the Obsidian plugin (obsidian-plugin/).
               Usage:
@@ -71,7 +71,7 @@
       footer: "Data {0} · official Bandai Scale World dex, Bandai Candy & Premium Bandai pages",
       pokemon: "Pokémon", trainers: "Trainers", figures: "Figures", wishlist: "Wishlist", ownedPct: "★ Owned",
       noMatch: "No figures match “{0}”", nothing: "Nothing here yet",
-      search: "Search", closeSearch: "Close search", searchPh: "Name, 名前 or dex no.", menu: "Menu", back: "Back", close: "Close",
+      search: "Search", closeSearch: "Close search", searchPh: "Name, region, type, year…", menu: "Menu", back: "Back", close: "Close",
       trainer: "Trainer", height: "Scale height", region: "Region", firstRelease: "First release",
       owned: "Owned", wish: "Wishlist", releases: "Releases ({0})", noReleases: "No release information found.",
       priceNote: "Prices are Japanese retail prices including tax unless marked “+ tax”. Candy-aisle prices are per box. " +
@@ -100,7 +100,7 @@
       footer: "Dữ liệu {0} · dex chính thức Bandai Scale World, trang Bandai Candy & Premium Bandai",
       pokemon: "Pokémon", trainers: "HLV", figures: "Mô hình", wishlist: "Muốn mua", ownedPct: "★ Đã có",
       noMatch: "Không có mô hình nào khớp “{0}”", nothing: "Chưa có gì ở đây",
-      search: "Tìm kiếm", closeSearch: "Đóng tìm kiếm", searchPh: "Tên, 名前 hoặc số dex", menu: "Menu", back: "Quay lại", close: "Đóng",
+      search: "Tìm kiếm", closeSearch: "Đóng tìm kiếm", searchPh: "Tên, vùng, hệ, năm…", menu: "Menu", back: "Quay lại", close: "Đóng",
       trainer: "Huấn luyện viên", height: "Chiều cao", region: "Vùng", firstRelease: "Phát hành lần đầu",
       owned: "Đã có", wish: "Muốn mua", releases: "Các đợt phát hành ({0})", noReleases: "Không tìm thấy thông tin phát hành.",
       priceNote: "Giá bán lẻ tại Nhật, đã gồm thuế trừ khi ghi “+ thuế”. Giá hàng quầy bánh kẹo tính theo hộp. " +
@@ -357,9 +357,114 @@
       return f.labelEn || (idx.reg[f.region] ? idx.reg[f.region].nameEn : "") || c.nameEn;
     }
 
+    // ------------------------------------------------------------ search
+    // The query is split into words and a figure is listed if every word matches it, so
+    // "kanto fire" and "gym leader 2023" work. A word matches the character (names in every
+    // language and script, the evolution line, roles, types, status), the figure (form label,
+    // types, regions, its products' names and channels, "upcoming", "re-release"), or is one of:
+    //   pokemon / trainer / hlv   the kind
+    //   2024, 2022-2024           a release year or span (any release, re-releases included)
+    //   2024-03, 03/2024          a release month
+    //   25                        a dex number (part of it, as before) or a number in a name
+    // A tile lists only its matching figures: "pikachu 2024" counts just the 2024 Pikachu.
+    var KIND_WORDS = { pokemon: "pokemon", pokemons: "pokemon", trainer: "trainer", trainers: "trainer", hlv: "trainer" };
+    var searchIdx = null;
+    function buildSearch() {
+      var out = {}, prodChars = {}, prodHay = {}, charHay = {};
+      data.figures.forEach(function (f) {
+        f.productIds.forEach(function (id) { (prodChars[id] = prodChars[id] || []).push(idx.chr[f.characterId]); });
+      });
+      // a product's own words: its name minus the characters in it ("Kanto Region Pikachu &
+      // Charmeleon" must not make Pikachu match "charmeleon"), its channels, re-release
+      data.products.forEach(function (p) {
+        var name = norm(p.nameEn) + " " + norm(p.nameJa);
+        (prodChars[p.id] || []).forEach(function (c) {
+          [c.nameEn, c.nameJa].forEach(function (n) { if (n) name = name.split(norm(n)).join(" "); });
+        });
+        var h = [name, p.store === "candy" ? "candy" : ""];
+        (p.channels || []).forEach(function (ch) {
+          var n = data.channels && data.channels[ch];
+          h.push(ch === "pokecen" ? "pokecen" : "", n ? n.en + " " + n.ja : "", VI_CHANNELS[ch] || "");
+        });
+        if (p.rerelease) h.push("re-release rerelease 再販", I18N.vi.rerelease);
+        prodHay[p.id] = norm(h.join(" "));
+      });
+      data.characters.forEach(function (c) {
+        var hay = [c.nameEn, c.nameJa, romaji(c.nameJa)];
+        // the whole evolution line: "charmander" also finds Charmeleon and Charizard
+        (c.chain && idx.chain[c.chain] || []).forEach(function (o) { hay.push(o.nameEn, o.nameJa, romaji(o.nameJa)); });
+        (c.roles || []).forEach(function (r) { var i = roleInfo(r); hay.push(i.search, i.ja); });
+        (c.types || []).forEach(function (y) { hay.push(typeWords(y)); });
+        // Legendary / Mythical / Powerhouse, in either language
+        if (c.status && STATUS[c.status]) hay.push(STATUS[c.status][0], STATUS[c.status][1].replace(/\s*\(.*\)$/, ""), VI_STATUS[c.status]);  // not "pseudo-legendary": "legendary" must not find Powerhouses
+        if (c.kind === "trainer") hay.push(I18N.vi.trainer);
+        charHay[c.id] = hay.join(" ");
+      });
+      data.figures.forEach(function (f) {
+        var c = idx.chr[f.characterId], s = { years: {}, months: {} }, extra = [];
+        s.dex = c.dex ? pad4(c.dex) + " " + c.dex : "";
+        s.core = norm([charHay[c.id], f.labelEn, f.labelJa, f.nameJa].concat((f.types || []).map(typeWords)).join(" "));
+        (f.regions || []).forEach(function (r) {
+          var g = idx.reg[r];
+          if (g) extra.push(g.nameEn, g.nameJa, "vung " + g.nameEn);
+        });
+        if (idx.upcoming[f.id]) extra.push(UPCOMING.nameEn, UPCOMING.nameJa, I18N.vi.reg_upcoming);
+        if (f.firstYear) s.years[f.firstYear] = true;
+        f.productIds.forEach(function (id) {
+          var p = idx.prod[id];
+          if (!p) return;
+          extra.push(prodHay[id]);
+          if (p.year) s.years[p.year] = true;
+          if (p.date) { s.years[+p.date.slice(0, 4)] = true; if (p.date.length >= 7) s.months[p.date.slice(0, 7)] = true; }
+        });
+        s.extra = norm(extra.join(" "));
+        out[f.id] = s;
+      });
+      return out;
+    }
+    function typeWords(y) {
+      var n = data.types && data.types[y];
+      return [n ? n.en : y, n ? n.ja : "", VI_TYPES[y] || ""].join(" ");
+    }
+    // query -> [{ kind } | { y0, y1 } | { month } | { num } | { text }]; [] matches everything
+    function parseQuery(q) {
+      var Y = "((?:19|20)\\d\\d)";
+      q = norm(q).replace(/pokemon cent(er|re)/g, "pokecen")
+        .replace(new RegExp(Y + "\\s*[-–~]\\s*" + Y, "g"), "$1-$2");  // "2022 - 2024" -> one word
+      return q.split(/[\s·・,;、()（）\[\]【】「」]+/).filter(function (w) {
+        return /[0-9a-z぀-ヿ㐀-鿿]/.test(w);           // drop "-", "&" ...
+      }).map(function (w) {
+        var m;
+        if (KIND_WORDS[w]) return { kind: KIND_WORDS[w] };
+        if ((m = new RegExp("^" + Y + "[-./]?$").exec(w))) return { y0: +m[1], y1: +m[1] };
+        if ((m = new RegExp("^" + Y + "-" + Y + "$").exec(w))) return { y0: Math.min(+m[1], +m[2]), y1: Math.max(+m[1], +m[2]) };
+        if ((m = new RegExp("^" + Y + "[-./](\\d{1,2})$").exec(w)) || (m = new RegExp("^(\\d{1,2})[-./]" + Y + "$").exec(w))) {
+          var y = m[1].length === 4 ? m[1] : m[2], mo = m[1].length === 4 ? m[2] : m[1];
+          // "2024-2" is February (until it is typed out to "2024-2025"); "2024-20" is just 2024
+          return +mo >= 1 && +mo <= 12 ? { month: y + "-" + ("0" + mo).slice(-2) } : { y0: +y, y1: +y };
+        }
+        if (/^\d+$/.test(w)) return { num: w };
+        return { text: w };
+      });
+    }
+    function figMatches(f, words) {
+      if (!searchIdx) searchIdx = buildSearch();
+      var s = searchIdx[f.id];
+      return words.every(function (w) {
+        var y;
+        if (w.kind) return f.kind === w.kind;
+        if (w.y0) { for (y = w.y0; y <= w.y1; y++) if (s.years[y]) return true; return false; }
+        if (w.month) return !!s.months[w.month];
+        if (w.num) return s.dex.indexOf(w.num) >= 0 || s.core.indexOf(w.num) >= 0;  // not product names
+        return s.core.indexOf(w.text) >= 0 || s.extra.indexOf(w.text) >= 0;
+      });
+    }
+
+    // the region's characters, each with the figures that match the search
     function tilesFor(region) {
-      var map = {}, order = [];
+      var map = {}, order = [], words = ui.query ? parseQuery(ui.query) : [];
       figsIn(region).forEach(function (f) {
+        if (words.length && !figMatches(f, words)) return;
         var t = map[f.characterId];
         if (!t) { t = map[f.characterId] = { c: idx.chr[f.characterId], figs: [] }; order.push(t); }
         t.figs.push(f);
@@ -379,26 +484,7 @@
       if (f === "owned" && !t.owned) return false;
       if (f === "missing" && t.owned >= t.figs.length) return false;
       if (f === "wish" && !t.wish) return false;
-      return matchesQuery(t);
-    }
-    // the search text alone (the numbers card counts these, whatever the filter)
-    function matchesQuery(t) {
-      if (ui.query) {
-        var q = norm(ui.query).trim();
-        if (!q) return true;
-        var hay = [t.c.nameEn, t.c.nameJa, romaji(t.c.nameJa), t.c.dex ? pad4(t.c.dex) : "", t.c.dex || ""];
-        // the whole evolution line: "charmander" also finds Charmeleon and Charizard
-        (t.c.chain && idx.chain[t.c.chain] || []).forEach(function (o) { hay.push(o.nameEn, o.nameJa, romaji(o.nameJa)); });
-        (t.c.roles || []).forEach(function (r) { var i = roleInfo(r); hay.push(i.search, i.ja); });
-        // types (all forms) and Legendary / Mythical / Powerhouse, in either language: "fire", "lửa", "legendary" ...
-        var ts = (t.c.types || []).slice();
-        t.figs.forEach(function (x) { (x.types || []).forEach(function (y) { ts.push(y); }); });
-        ts.forEach(function (y) { var n = data.types && data.types[y]; hay.push(n ? n.en : y, n ? n.ja : "", VI_TYPES[y] || ""); });
-        if (t.c.status && STATUS[t.c.status]) hay.push(STATUS[t.c.status][0], VI_STATUS[t.c.status]);
-        t.figs.forEach(function (x) { hay.push(x.labelEn, x.labelJa, x.nameJa); });
-        if (norm(hay.join(" ")).indexOf(q) < 0) return false;
-      }
-      return true;
+      return true;  // the search is applied in tilesFor()
     }
 
     function sortTiles(list) {
@@ -542,7 +628,7 @@
       var region = gridRegion();
       var tiles = tilesFor(region);
       // the numbers card: the region, or while searching just what the search finds (filters don't change it)
-      var counted = ui.query ? tiles.filter(matchesQuery) : tiles;
+      var counted = tiles;
       var figs = [];
       counted.forEach(function (x) { figs = figs.concat(x.figs); });
       var s = { total: figs.length, owned: figs.filter(function (f) { return st.owned[f.id]; }).length };
