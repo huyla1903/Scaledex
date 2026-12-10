@@ -2,7 +2,7 @@
 @title        Scaledex - shared UI core
 @author       La Gia Huy
 @since        2026-11-14
-@updated      2026-12-09
+@updated      2026-12-10
 @about        Framework-free Pokédex UI for Bandai's Pokémon Scale World figures.
               Used by both the PWA (pwa/) and the Obsidian plugin (obsidian-plugin/).
               Usage:
@@ -16,6 +16,7 @@
                   dark: false | true | 'auto',
                   hostTheme: false,           // true (Obsidian): on Auto, take colours from the host's CSS variables
                   today: 'YYYY-MM-DD',        // optional; "Upcoming" = releases after this date
+                                              // (a "YYYY-MM" date counts as the month's last day)
                   keyboard: 'global'          // "/" and Ctrl/Cmd+K open search page-wide (PWA);
                                               // hosts can call api.openSearch() themselves
                 })
@@ -313,8 +314,12 @@
       d.figures.forEach(function (f) { o.fig[f.id] = f; });
       d.products.forEach(function (p) {
         o.prod[p.id] = p;
-        // compare at the precision of the date: "2026-12" is upcoming until December starts
-        p.upcoming = !!p.date && p.date > today.slice(0, p.date.length);
+        // a date without a day ("2026-12") or month ("2026") means the last day of that
+        // month/year, so it stays upcoming until that period is over; a full date is upcoming
+        // until that day
+        p.upcoming = !!p.date && (p.date.length < 10
+          ? p.date >= today.slice(0, p.date.length)
+          : p.date > today);
       });
       d.characters.forEach(function (c) {
         o.chr[c.id] = c;
