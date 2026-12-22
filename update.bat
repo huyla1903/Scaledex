@@ -1,9 +1,9 @@
 @echo off
 @rem @title        Scaledex - update data
-@rem @version      0.1.2
+@rem @version      0.1.3
 @rem @author       La Gia Huy
 @rem @since        2026-11-15
-@rem @updated      2026-12-21
+@rem @updated      2026-12-22
 @rem @engine       Windows batch (cmd.exe)
 @rem @target       Windows; Python 3, Node.js 18+, git, GitHub CLI (gh) logged in
 @rem @about        Picks up new Pokemon Scale World sets in one go:
@@ -16,7 +16,8 @@
 @rem               Copy dist/scaledex into your vault's plugins folder yourself afterwards.
 @rem               Node.js not on PATH? Set NODE_DIR to its folder (default: the portable
 @rem               copy in %USERPROFILE%\Documents\Portable\nodejs).
-@rem @changelog    0.1.2  use portable Node.js (NODE_DIR) when node is not on PATH;
+@rem @changelog    0.1.3  fix the publish/upload prompts (a set /p prompt starting with = fails)
+@rem               0.1.2  use portable Node.js (NODE_DIR) when node is not on PATH;
 @rem                      publish only from main; offer an images-only upload
 @rem               0.1.1  run tools/check.mjs before building and publishing
 setlocal
@@ -52,7 +53,8 @@ echo No data changes.
 call :onmain || goto :done
 echo.
 set "ANSWER="
-set /p ANSWER="=== 3/3  Upload the images anyway (only needed if pictures were fixed)? [Y/N] "
+echo === 3/3  Upload images ===
+set /p "ANSWER=Upload the images anyway (only needed if pictures were fixed)? [Y/N] "
 if /i not "%ANSWER%"=="Y" (
   echo Nothing published. The live site is already up to date.
   goto :done
@@ -68,7 +70,8 @@ call :onmain || goto :done
 
 echo.
 set "ANSWER="
-set /p ANSWER="=== 3/3  Publish to GitHub now (push data + upload images)? [Y/N] "
+echo === 3/3  Publish ===
+set /p "ANSWER=Publish to GitHub now (push data + upload images)? [Y/N] "
 if /i not "%ANSWER%"=="Y" (
   echo Not published. Run update.bat again when you want to publish.
   goto :done
