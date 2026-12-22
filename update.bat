@@ -1,9 +1,9 @@
 @echo off
 @rem @title        Scaledex - update data
-@rem @version      0.1.1
+@rem @version      0.1.2
 @rem @author       La Gia Huy
 @rem @since        2026-11-15
-@rem @updated      2026-11-16
+@rem @updated      2026-12-21
 @rem @engine       Windows batch (cmd.exe)
 @rem @target       Windows; Python 3, Node.js 18+, git, GitHub CLI (gh) logged in
 @rem @about        Picks up new Pokemon Scale World sets in one go:
@@ -14,10 +14,18 @@
 @rem                  then uploads the images release (tools/upload_images.ps1),
 @rem                  which rebuilds the live web app.
 @rem               Copy dist/scaledex into your vault's plugins folder yourself afterwards.
-@rem @changelog    0.1.1  run tools/check.mjs before building and publishing
+@rem               Node.js not on PATH? Set NODE_DIR to its folder (default: the portable
+@rem               copy in %USERPROFILE%\Documents\Portable\nodejs).
+@rem @changelog    0.1.2  use portable Node.js (NODE_DIR) when node is not on PATH;
+@rem                      publish only from main; offer an images-only upload
+@rem               0.1.1  run tools/check.mjs before building and publishing
 setlocal
 cd /d "%~dp0"
 title Scaledex update
+
+rem Portable Node.js: used only when node is not already on PATH
+if not defined NODE_DIR set "NODE_DIR=%USERPROFILE%\Documents\Portable\nodejs"
+where node >nul 2>nul || (if exist "%NODE_DIR%\node.exe" set "PATH=%NODE_DIR%;%PATH%")
 
 for %%T in (python node git gh) do (
   where %%T >nul 2>nul || (echo %%T was not found on PATH. Install it and try again. & goto :fail)
@@ -37,11 +45,26 @@ echo.
 echo === What changed ===
 git status --short data\scaledex.json
 git diff --quiet -- data\scaledex.json
-if not errorlevel 1 (
-  echo No data changes. The live site is already up to date.
+if errorlevel 1 goto :changed
+
+rem No data changes, but the scraper may still have re-downloaded or fixed pictures
+echo No data changes.
+call :onmain || goto :done
+echo.
+set "ANSWER="
+set /p ANSWER="=== 3/3  Upload the images anyway (only needed if pictures were fixed)? [Y/N] "
+if /i not "%ANSWER%"=="Y" (
+  echo Nothing published. The live site is already up to date.
   goto :done
 )
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\upload_images.ps1 || goto :fail
+echo.
+echo Images uploaded. The live site updates in about a minute: https://huyla1903.github.io/Scaledex/
+goto :done
+
+:changed
 git diff --stat -- data\scaledex.json
+call :onmain || goto :done
 
 echo.
 set "ANSWER="
@@ -71,4 +94,14 @@ echo.
 echo Something went wrong - see the messages above. Nothing after the failed step was run.
 echo.
 pause
+exit /b 1
+
+rem Publishing pushes to the live site, so it only runs from main
+:onmain
+set "BRANCH="
+for /f "delims=" %%B in ('git rev-parse --abbrev-ref HEAD') do set "BRANCH=%%B"
+if /i "%BRANCH%"=="main" exit /b 0
+echo.
+echo You are on branch "%BRANCH%", not main. Publishing only runs from main.
+echo Merge your branch, run "git switch main", then run update.bat again.
 exit /b 1
