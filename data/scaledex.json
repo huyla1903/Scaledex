@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-24",
+ "generated": "2026-12-25",
  "sources": {
   "officialDex": "https://www.bandai.co.jp/candy/pokemonscaleworld/lineup/",
   "officialItems": "https://www.bandai.co.jp/candy/pokemonscaleworld/item/",
@@ -1208,6 +1208,20 @@
     502
    ]
   ],
+  "277": [
+   [
+    543,
+    null
+   ],
+   [
+    544,
+    543
+   ],
+   [
+    545,
+    544
+   ]
+  ],
   "285": [
    [
     559,
@@ -1909,6 +1923,14 @@
   "502": [
    "Dewott",
    "フタチマル"
+  ],
+  "543": [
+   "Venipede",
+   "フシデ"
+  ],
+  "544": [
+   "Whirlipede",
+   "ホイーガ"
   ],
   "559": [
    "Scraggy",
@@ -4797,6 +4819,22 @@
     "water"
    ],
    "chain": 258,
+   "status": null
+  },
+  {
+   "id": "p0545",
+   "kind": "pokemon",
+   "dex": 545,
+   "nameEn": "Scolipede",
+   "nameJa": "ペンドラー",
+   "figures": [
+    "x1000259829_2"
+   ],
+   "types": [
+    "bug",
+    "poison"
+   ],
+   "chain": 277,
    "status": null
   },
   {
@@ -14893,6 +14931,29 @@
    "imageUrl": "https://www.bandai.co.jp/candy/pokemonscaleworld/images/lineup/trainer/sho/img.jpg"
   },
   {
+   "id": "x1000259829_2",
+   "characterId": "p0545",
+   "kind": "pokemon",
+   "nameJa": "メガペンドラー",
+   "labelJa": "メガ",
+   "labelEn": "Mega Scolipede",
+   "heightCm": 16.0,
+   "source": "https://www.bandai.co.jp/candy/products/2027/1000259829.html",
+   "has360": false,
+   "productIds": [
+    "1000259829"
+   ],
+   "region": "kalos",
+   "regions": [
+    "kalos"
+   ],
+   "firstYear": 2027,
+   "image": "images/figures/x1000259829_2_5e0093.jpg",
+   "imageTrim": "images/trim/x1000259829_2_5e0093.jpg",
+   "trimRatio": 0.438,
+   "imageUrl": "https://www.bandai.co.jp/candy/published/bnc_files/product/1eQ/000000501742NZ5IJyya0e5WBxowCwzyCoQ2xNdleTxnq1eQ.jpg"
+  },
+  {
    "id": "x1000259828_1",
    "characterId": "p0246",
    "kind": "pokemon",
@@ -20516,6 +20577,28 @@
    "priceSource": "bandai-candy",
    "image": "images/products/1000259828.jpg",
    "imageUrl": "https://www.bandai.co.jp/candy/published/bnc_files/product/j4y/000000496750WC8Vpg3cFv9aHMEntGzW8L4ieUqSnJJTij4y.jpg"
+  },
+  {
+   "id": "1000259829",
+   "nameJa": "ミアレシティ カラスバ＆メガペンドラー【プレミアムバンダイ限定】",
+   "nameEn": "Lumiose City カラスバ & Mega Scolipede [Premium Bandai exclusive]",
+   "url": "https://www.bandai.co.jp/candy/products/2027/1000259829.html",
+   "store": "candy",
+   "region": "kalos",
+   "date": "2027-05",
+   "year": 2027,
+   "dateText": "2027年5月",
+   "channels": [
+    "pbandai"
+   ],
+   "shopTextJa": null,
+   "priceJPY": 6930,
+   "priceExTax": 6300,
+   "orderStart": null,
+   "rerelease": false,
+   "priceSource": "bandai-candy",
+   "image": "images/products/1000259829.jpg",
+   "imageUrl": "https://www.bandai.co.jp/candy/published/bnc_files/product/vj8/000000501726aLNZD4uyoABdiMxHxOL9H4DDGnZPObTrWvj8.jpg"
   }
  ],
  "idAliases": {
