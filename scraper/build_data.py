@@ -189,7 +189,7 @@ NEW_TRAINERS = {
     "プラターヌ": ("platane", "Professor Sycamore"), "カルネ": ("carnet", "Diantha"),
     "ガイ": ("gai", "Urbain"), "デウロ": ("deuro", "Lida"), "ピュール": ("pyuure", "Naveen"),
     "セイカ": ("seika", "Harmony"), "マチエール": ("matiere", "Emma"), "アカギ": ("akagi", "Cyrus"),
-    "セレナ": ("serena", "Serena"),
+    "セレナ": ("serena", "Serena"), "カラスバ": ("karasuba", "Corbeau"),
 }
 
 # Trainer roles in the games (first = main one). "Role:type" adds the type specialty.
@@ -223,7 +223,7 @@ TRAINER_ROLES = {
     "chili": ["e4:ground"], "wataru": ["champion", "e4:dragon"], "daigo": ["champion"],
     "mikuri": ["champion", "gym:water"], "shirona": ["champion"], "carnet": ["champion"], "dande": ["champion"],
     # villains, Hisui, Lumiose City
-    "akagi": ["boss"], "furadari": ["boss"], "lysandre": ["boss"], "fura": ["boss"], "seki": ["clan"], "kai": ["clan"], "volo": ["merchant"],
+    "akagi": ["boss"], "furadari": ["boss"], "lysandre": ["boss"], "fura": ["boss"], "karasuba": ["boss"], "seki": ["clan"], "kai": ["clan"], "volo": ["merchant"],
     "gai": ["teammz"], "deuro": ["teammz"], "pyuure": ["teammz"], "matiere": ["detective"],
 }
 

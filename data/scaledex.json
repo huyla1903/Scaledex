@@ -6404,6 +6404,20 @@
    "order": 35
   },
   {
+   "id": "t-karasuba",
+   "kind": "trainer",
+   "dex": null,
+   "nameEn": "Corbeau",
+   "nameJa": "カラスバ",
+   "figures": [
+    "x1000259829_1"
+   ],
+   "roles": [
+    "boss"
+   ],
+   "order": null
+  },
+  {
    "id": "t-kasumi",
    "kind": "trainer",
    "dex": null,
@@ -14931,6 +14945,29 @@
    "imageUrl": "https://www.bandai.co.jp/candy/pokemonscaleworld/images/lineup/trainer/sho/img.jpg"
   },
   {
+   "id": "x1000259829_1",
+   "characterId": "t-karasuba",
+   "kind": "trainer",
+   "nameJa": "カラスバ",
+   "labelJa": null,
+   "labelEn": null,
+   "heightCm": 8.2,
+   "source": "https://www.bandai.co.jp/candy/products/2027/1000259829.html",
+   "has360": false,
+   "productIds": [
+    "1000259829"
+   ],
+   "region": "kalos",
+   "regions": [
+    "kalos"
+   ],
+   "firstYear": 2027,
+   "image": "images/figures/x1000259829_1_a8b79a.jpg",
+   "imageTrim": "images/trim/x1000259829_1_a8b79a.jpg",
+   "trimRatio": 0.481,
+   "imageUrl": "https://www.bandai.co.jp/candy/published/bnc_files/product/yMh/000000501730Cb62zaEh9UeF6yiXx8IxQ7T78T6eELNbDyMh.jpg"
+  },
+  {
    "id": "x1000259829_2",
    "characterId": "p0545",
    "kind": "pokemon",
@@ -20581,7 +20618,7 @@
   {
    "id": "1000259829",
    "nameJa": "ミアレシティ カラスバ＆メガペンドラー【プレミアムバンダイ限定】",
-   "nameEn": "Lumiose City カラスバ & Mega Scolipede [Premium Bandai exclusive]",
+   "nameEn": "Lumiose City Corbeau & Mega Scolipede [Premium Bandai exclusive]",
    "url": "https://www.bandai.co.jp/candy/products/2027/1000259829.html",
    "store": "candy",
    "region": "kalos",
