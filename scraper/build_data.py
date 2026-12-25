@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 @title        Scaledex - data builder
-@version      0.2.3
+@version      0.2.4
 @author       La Gia Huy
 @since        2026-11-14
-@updated      2026-11-26
+@updated      2026-12-25
 @engine       Python 3 (standard library only)
 @target       Windows / any OS; network access to bandai.co.jp, web.archive.org,
               raw.githubusercontent.com (PokeAPI CSV)
@@ -22,7 +22,11 @@
               Every HTTP response is cached in scraper/cache/, so re-runs only
               fetch what is new. Delete the cache folder to force a full refresh.
               Usage:  python build_data.py [--no-images] [--refresh-index]
-@changelog    0.2.3  dex entries with a "NEW" badge were skipped (Lysandre, Pyroar,
+@changelog    0.2.4  box-photo crops whiten parts of neighbouring figures (Weavile's fan
+                     over Shaymin) and keep feet next to the "食玩" stamp (Espurr);
+                     a crop gets no imageUrl (the box photo shows the other figures);
+                     Corbeau (カラスバ)
+              0.2.3  dex entries with a "NEW" badge were skipped (Lysandre, Pyroar,
                      Kalos Sylveon ...); NEW_SCULPTS (Lumiose City Chikorita /
                      Totodile are new figures); idAliases: old -> new figure ids
               0.2.2  EXTRA_PBANDAI: Premium Bandai items with no bandai.co.jp page
@@ -907,6 +911,50 @@ def _column_runs(mask, n):
     return runs if len(runs) == n else None
 
 
+def _drop_neighbours(im, mask, x0, x1):
+    """Crop columns x0..x1 of a box photo, whitening the parts of neighbouring figures that
+    reach into them (Weavile's fan over Shaymin): a blob that lies mostly outside the columns
+    and is a small part of what is inside them belongs to the figure next door."""
+    from PIL import Image
+    w, h = mask.size
+    k = max(1, max(w, h) // 300)  # label blobs on a small copy: fast enough in pure Python
+    sw, sh = (w + k - 1) // k, (h + k - 1) // k
+    small = mask.resize((sw, sh), Image.BOX).point(lambda v: 255 if v > 0 else 0)
+    px = small.load()
+    lab = [[0] * sw for _ in range(sh)]
+    sx0, sx1 = x0 // k, (x1 + k - 1) // k
+    blobs, n = {}, 0
+    for y in range(sh):
+        for x in range(sw):
+            if px[x, y] and not lab[y][x]:
+                n += 1
+                lab[y][x] = n
+                stack, inside, outside = [(x, y)], 0, 0
+                while stack:
+                    cx, cy = stack.pop()
+                    if sx0 <= cx < sx1:
+                        inside += 1
+                    else:
+                        outside += 1
+                    for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                        if 0 <= nx < sw and 0 <= ny < sh and px[nx, ny] and not lab[ny][nx]:
+                            lab[ny][nx] = n
+                            stack.append((nx, ny))
+                blobs[n] = (inside, outside)
+    total = sum(i for i, _ in blobs.values()) or 1
+    drop = {b for b, (i, o) in blobs.items() if i and o > i and i < total * 0.25}
+    im, mask = im.crop((x0, 0, x1, h)), mask.crop((x0, 0, x1, h))
+    if drop:
+        ipx, mpx = im.load(), mask.load()
+        for y in range(h):
+            row = lab[y // k]
+            for x in range(x1 - x0):
+                if row[(x0 + x) // k] in drop:
+                    ipx[x, y] = (255, 255, 255)
+                    mpx[x, y] = 0
+    return im, mask
+
+
 def trim_image(rel, name, ignore_marks=False, split=None):
     """Crop the white margin around an official render -> images/trim/<name>.jpg.
     The originals keep Bandai's true relative scale; trimmed copies fill a tile.
@@ -927,19 +975,19 @@ def trim_image(rel, name, ignore_marks=False, split=None):
         diff = ImageChops.difference(im, Image.new("RGB", im.size, (255, 255, 255))).convert("L")
         w, h = im.size
         if ignore_marks:  # Bandai product photos: "食玩" stamp bottom-right, fine print along the bottom
-            diff.paste(0, (int(w * 0.80), int(h * 0.80), w, h))
             diff.paste(0, (0, int(h * (0.86 if split else 0.94)), w, h))
             diff.paste(0, (0, int(h * 0.88), int(w * 0.18), h))  # "©Pokémon" bottom-left
         mask = diff.point(lambda v: 255 if v > 14 else 0)
-        if ignore_marks:  # the grey "食玩" stamp can sit inside the crop next to a foot: whiten
-            x0, y0 = int(w * 0.80), int(h * 0.80)  # its light grey pixels (figure colours stay)
-            corner = im.crop((x0, y0, w, h))
-            px = corner.load()
+        if ignore_marks:  # the "食玩" stamp bottom-right is pure light grey: whiten and ignore those
+            x0, y0 = int(w * 0.80), int(h * 0.80)  # pixels only, so a figure standing next to it
+            corner = im.crop((x0, y0, w, h))  # keeps its feet (Espurr: pale, but tinted)
+            px, mpx = corner.load(), mask.load()
             for yy in range(corner.height):
                 for xx in range(corner.width):
                     r, g, b = px[xx, yy]
-                    if min(r, g, b) > 150 and max(r, g, b) - min(r, g, b) < 24:
+                    if min(r, g, b) >= 190 and max(r, g, b) - min(r, g, b) <= 4:
                         px[xx, yy] = (255, 255, 255)
+                        mpx[x0 + xx, y0 + yy] = 0
             im.paste(corner, (x0, y0))
         if split:  # (count, position): the position-th of count figures standing side by side
             cols = _column_runs(mask, split[0])
@@ -947,7 +995,7 @@ def trim_image(rel, name, ignore_marks=False, split=None):
                 print("   ! could not split", rel, "into", split[0], "figures")
                 return None
             x0, x1 = cols[split[1]]
-            im, mask = im.crop((x0, 0, x1, h)), mask.crop((x0, 0, x1, h))  # keep neighbours out
+            im, mask = _drop_neighbours(im, mask, x0, x1)  # keep neighbours out
         box = mask.getbbox()
         if not box:
             return None
@@ -1306,9 +1354,11 @@ def main():
     except ImportError:
         pass
     for f in fig_out:
-        f.pop("_split", None)
+        split = f.pop("_split", None)
         f.pop("_sculpt", None)
-        f["imageUrl"] = f.pop("_img")
+        img = f.pop("_img")
+        # a crop of a box photo gets no Bandai fallback: that photo shows the other figures too
+        f["imageUrl"] = None if split and split[0] > 1 else img
         f.pop("_btn", None)
     for p in products.values():
         p["imageUrl"] = p.pop("_image")
