@@ -15,3 +15,8 @@ temp/
 Thumbs.db
 desktop.ini
 .vscode/
+
+# npm run build writes the plugin files here too (Obsidian review); releases come from dist/
+/main.js
+/styles.css
+node_modules/

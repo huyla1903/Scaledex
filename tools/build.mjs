@@ -1,9 +1,9 @@
 /*
 @title        Scaledex - build
-@version      0.1.5
+@version      0.1.6
 @author       La Gia Huy
 @since        2026-11-14
-@updated      2026-11-26
+@updated      2026-12-25
 @engine       Node.js 18+ (no npm packages)
 @target       Windows / any OS
 @about        Assembles dist/ from the shared core (app/), the data (data/) and the
@@ -17,6 +17,10 @@
                                      (<vault>/.obsidian/plugins/scaledex/cache/images/)
                 --remote-images      PWA loads pictures from bandai.co.jp and no
                                      images are copied (used for GitHub Pages)
+                --root               also write the plugin's main.js and styles.css to
+                                     the repo root (`npm run build`: Obsidian's review
+                                     rebuilds main.js there and compares it with the release)
+@changelog    0.1.6  --root
 */
 import fs from "node:fs";
 import path from "node:path";
@@ -86,6 +90,10 @@ const hostCss = `
 .swdex-host > .swdex { position: absolute; inset: 0; }
 `;
 write(path.join(pluginDir, "styles.css"), css + hostCss);
+if (args.includes("--root")) {
+  write(p("main.js"), main);
+  write(p("styles.css"), css + hostCss);
+}
 
 // ---------- PWA
 const pwa = p("dist", "pwa");

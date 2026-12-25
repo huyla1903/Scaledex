@@ -1,0 +1,13 @@
+{
+  "name": "scaledex",
+  "description": "Pokédex of Bandai Pokémon Scale World figures (Obsidian plugin + PWA)",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node tools/build.mjs --root",
+    "check": "node tools/check.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
