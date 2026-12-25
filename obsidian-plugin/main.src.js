@@ -3,7 +3,7 @@
 @version      0.1.19
 @author       La Gia Huy
 @since        2026-11-14
-@updated      2026-12-01
+@updated      2026-12-25
 @engine       JavaScript (CommonJS, Obsidian plugin API)
 @target       Obsidian 1.5+ desktop and mobile (iOS / Android)
 @about        Pokédex view of Bandai Pokémon Scale World figures with owned /
@@ -87,6 +87,10 @@ class ScaledexView extends obsidian.ItemView {
         if (rel && hasLocal) return adapter.getResourcePath(obsidian.normalizePath(folder + "/" + rel));
         if (rel && plugin.settings.imageBase) return plugin.settings.imageBase.replace(/\/?$/, "/") + rel;
         return url || "";
+      },
+      fallbacks: function (rel, url) {  // not in the local cache yet (a figure added since the download): the website
+        var base = plugin.settings.imageBase;
+        return [rel && hasLocal && base ? base.replace(/\/?$/, "/") + rel : "", url || ""];
       },
       load: function () { return plugin.settings.collection; },
       save: function (s) { plugin.settings.collection = s; plugin.saveSoon(); },

@@ -2,13 +2,14 @@
 @title        Scaledex - shared UI core
 @author       La Gia Huy
 @since        2026-11-14
-@updated      2026-12-10
+@updated      2026-12-25
 @about        Framework-free Pokédex UI for Bandai's Pokémon Scale World figures.
               Used by both the PWA (pwa/) and the Obsidian plugin (obsidian-plugin/).
               Usage:
                 Scaledex.mount(rootEl, {
                   data,                       // parsed data/scaledex.json
                   img: (rel, url) => src,     // resolve a bundled image (fallback: url)
+                  fallbacks: (rel, url) => [src...], // optional: sources to try in turn if img's fails
                   load: () => state,          // { owned:{}, wish:{}, prefs:{} }
                   save: (state) => void,
                   history: true,              // use history.pushState (PWA only)
@@ -335,8 +336,9 @@
     function src(rel, url) { return opts.img ? opts.img(rel, url) : (rel || url || ""); }
     function imgTag(rel, url, cls, alt, eager) {
       var s = src(rel, url);
+      var fb = (opts.fallbacks ? opts.fallbacks(rel, url) : [url]).filter(function (u, i, a) { return u && u !== s && a.indexOf(u) === i; });
       return '<img' + (cls ? ' class="' + cls + '"' : "") + (eager ? "" : ' loading="lazy"') + ' decoding="async" alt="' + esc(alt || "") +
-        '" src="' + esc(s) + '"' + (url && s !== url ? ' data-fb="' + esc(url) + '"' : "") + ">";
+        '" src="' + esc(s) + '"' + (fb.length ? ' data-fb="' + esc(fb.join(" ")) + '"' : "") + ">";
     }
     // trimmed render fills a tile; the original keeps Bandai's true relative scale
     function figImg(f, cls, alt, forceTrim) {
@@ -1101,9 +1103,12 @@
     }
     function onError(e) {
       var t = e.target;
-      if (t && t.tagName === "IMG" && t.getAttribute("data-fb") && t.src !== t.getAttribute("data-fb")) {
-        t.src = t.getAttribute("data-fb"); t.removeAttribute("data-fb");
-      }
+      var fb = t && t.tagName === "IMG" && t.getAttribute("data-fb");
+      if (!fb) return;
+      fb = fb.split(" ");  // try the next source; the last one stays broken if it fails too
+      var next = fb.shift();
+      if (fb.length) t.setAttribute("data-fb", fb.join(" ")); else t.removeAttribute("data-fb");
+      t.src = next;
     }
     // Esc = close button (sheet, menu, search); Backspace = back button (previous page in a
     // sheet, else back to the region list). Returns true when it handled the key.
