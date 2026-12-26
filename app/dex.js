@@ -42,6 +42,11 @@
   var DONATE_QR = /*__DONATE__*/ "";
   // Ko-fi page for supporters outside Vietnam, shown under the QR; "" hides the button
   var KOFI_URL = "https://ko-fi.com/huyla";
+  // shops linked in the menu, all shown the same way; an empty list hides the section
+  var SHOPS = [
+    { name: "Poké Hub VN", url: "https://lnk.bio/pokehubvn" },
+    { name: "Pokémon Archive", url: "https://pokemon-archive.pages.dev/" }
+  ];
   var UPCOMING = { id: "upcoming", nameEn: "Upcoming", nameJa: "発売予定" };
   var STATUS = { legendary: ["Legendary", "伝説のポケモン"], mythical: ["Mythical", "幻のポケモン"],
                  powerhouse: ["Powerhouse", "600族 (pseudo-legendary)"] };
@@ -87,6 +92,7 @@
       reset: "Clear owned & wishlist", resetAsk: "Clear all owned and wishlist marks?", about: "About the data", prev: "Previous", next: "Next", keys: "Keyboard shortcuts",
       k_search: "Search", k_menu: "Menu", k_lang: "Language", k_theme: "Light / dark theme", k_home: "Region list",
       k_back: "Back", k_close: "Close", k_step: "Previous / next figure page", k_own: "Mark owned / wishlist (figure page)", k_filter: "Grid filters",
+      shops: "Shops I buy from",
       support: "Buy me a coffee", supportText: "Enjoying Scaledex? Scan with MoMo or any Vietnamese banking app (VietQR / Napas 247) to chip in.",
       kofi: "Support on Ko-fi ↗", kofiText: "Outside Vietnam? Ko-fi takes cards and PayPal.",
       aboutText: "Generated {0}. {1} characters, {2} figures, {3} releases.<br>Sources: official Pokémon Scale World dex (bandai.co.jp), " +
@@ -116,6 +122,7 @@
       reset: "Xóa đã có & muốn mua", resetAsk: "Xóa toàn bộ đánh dấu đã có và muốn mua?", about: "Về dữ liệu", prev: "Trước", next: "Tiếp", keys: "Phím tắt",
       k_search: "Tìm kiếm", k_menu: "Menu", k_lang: "Ngôn ngữ", k_theme: "Giao diện sáng / tối", k_home: "Danh sách vùng",
       k_back: "Quay lại", k_close: "Đóng", k_step: "Trang mô hình trước / sau", k_own: "Đánh dấu đã có / muốn mua (trang mô hình)", k_filter: "Bộ lọc lưới",
+      shops: "Shop mình hay mua",
       support: "Mời mình ly cà phê", supportText: "Thấy Scaledex hữu ích? Quét mã bằng MoMo hoặc app ngân hàng bất kỳ (VietQR / Napas 247) để ủng hộ mình nhé.",
       kofi: "Ủng hộ qua Ko-fi ↗", kofiText: "Ở nước ngoài? Ko-fi nhận thẻ và PayPal.",
       aboutText: "Tạo ngày {0}. {1} nhân vật, {2} mô hình, {3} đợt phát hành.<br>Nguồn: dex chính thức Pokémon Scale World (bandai.co.jp), " +
@@ -995,6 +1002,10 @@
            ["O · W", "k_own"], ["1–6", "k_filter"], ["Backspace", "k_back"], ["Esc", "k_close"]].map(function (k) {
             return "<div><kbd>" + esc(k[0]) + "</kbd><span>" + esc(t(k[1])) + "</span></div>";
           }).join("") + "</div></div>" +
+        (SHOPS.length ? '<div class="sw-h">' + esc(t("shops")) + '</div><div class="sw-shops">' + SHOPS.map(function (s) {
+          return '<a class="sw-shop" href="' + esc(s.url) + '" target="_blank" rel="noopener"><b>' + esc(s.name) + " <i>↗</i></b>" +
+            "<span>" + esc(s.url.replace(/^https?:\/\/|\/$/g, "")) + "</span></a>";
+        }).join("") + "</div>" : "") +
         (DONATE_QR || KOFI_URL ? '<div class="sw-h">' + esc(t("support")) + '</div><div class="sw-card sw-donate">' +
           (DONATE_QR ? '<img src="' + DONATE_QR + '" alt="MoMo / VietQR">' +
             '<div class="sw-note">' + esc(t("supportText")) + "</div>" : "") +
